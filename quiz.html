@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Quiz Template | Nexus Academy</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- NEXUS ACADEMY THEME --- */
+        :root {
+            --primary-bg: #0f172a; 
+            --card-bg: #1e293b; 
+            --accent-color: #0d6efd; 
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+        }
+
+        body {
+            background-color: var(--primary-bg);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+        }
+
+        .quiz-header { padding: 30px; border-bottom: 1px solid var(--border-color); }
+        .course-badge { color: #60a5fa; font-weight: 700; font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; }
+        .progress-container { height: 8px; background-color: rgba(255,255,255,0.1); border-radius: 4px; margin-top: 20px; overflow: hidden; }
+        .progress-bar-custom { height: 100%; background-color: var(--accent-color); transition: width 0.3s ease; }
+
+        .quiz-body { padding: 40px 30px; min-height: 350px; }
+        .question-text { font-size: 1.5rem; font-weight: 700; margin-bottom: 30px; line-height: 1.4; }
+        
+        .option-btn {
+            display: block; width: 100%; text-align: left;
+            background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color);
+            color: var(--text-main); padding: 15px 20px; border-radius: 10px;
+            margin-bottom: 15px; font-size: 1.1rem; transition: all 0.2s ease; cursor: pointer;
+        }
+        .option-btn:hover { background-color: rgba(255,255,255,0.08); }
+        .option-btn.selected { background-color: rgba(13, 110, 253, 0.15); border-color: var(--accent-color); color: #fff; box-shadow: 0 0 0 2px rgba(13,110,253,0.3); }
+
+        .navigator-section { padding: 0 30px 20px 30px; }
+        .nav-box {
+            width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+            border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;
+            font-weight: 600; font-size: 0.9rem; transition: 0.2s; 
+            background: rgba(255,255,255,0.03); color: var(--text-muted);
+        }
+        .nav-box:hover { background: rgba(255,255,255,0.1); }
+        .nav-box.answered { background: rgba(13, 110, 253, 0.2); border-color: var(--accent-color); color: #fff; }
+        .nav-box.current { box-shadow: 0 0 0 2px #fff; border-color: #fff; color: #fff; }
+
+        .quiz-footer {
+            padding: 20px 30px; border-top: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center;
+            background-color: rgba(0,0,0,0.1);
+        }
+
+        .results-screen { display: none; text-align: center; padding: 60px 30px; }
+        .score-circle {
+            width: 180px; height: 180px; border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin: 0 auto 30px auto; font-size: 2.2rem; font-weight: 800; border: 8px solid;
+            background-color: rgba(0,0,0,0.2); line-height: 1;
+        }
+        .score-circle i { font-size: 3.5rem; margin-bottom: 5px; }
+        .score-pass { border-color: var(--success-color); color: var(--success-color); }
+        .score-fail { border-color: var(--danger-color); color: var(--danger-color); }
+        
+        .btn-close-custom { position: absolute; top: 20px; right: 20px; font-size: 1.5rem; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
+        .btn-close-custom:hover { color: #fff; }
+
+        @media (max-width: 576px) {
+            .quiz-header { padding: 20px; }
+            .quiz-body { padding: 30px 20px; min-height: auto; }
+            .navigator-section { padding: 0 20px 20px 20px; }
+            .quiz-footer { padding: 20px; flex-direction: column; gap: 10px; }
+            .quiz-footer button { width: 100%; }
+            .question-text { font-size: 1.25rem; }
+            .btn-close-custom { top: 15px; right: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container position-relative">
+        <i class="bi bi-x-lg btn-close-custom" onclick="closeQuiz()"></i>
+
+        <div id="quizUI">
+            <div class="quiz-header pt-4">
+                
+                <span class="course-badge">Week 8 Quiz</span>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <h3 class="mb-0 fw-bold">Routing & Forms</h3>
+                    <span class="badge bg-secondary rounded-pill px-3 py-2" id="questionTracker">Question 1 of X</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar-custom" id="progressBar" style="width: 5%;"></div>
+                </div>
+            </div>
+
+            <div class="quiz-body">
+                <div class="question-text" id="questionText">Loading question...</div>
+                <div id="optionsContainer"></div>
+            </div>
+
+            <div class="navigator-section border-top pt-4">
+                <h6 class="text-muted mb-3" style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Question Navigator (Click to jump)</h6>
+                <div id="questionNavigator" class="d-flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="quiz-footer">
+                <button class="btn btn-outline-light fw-bold px-4 rounded-pill" id="prevBtn" onclick="changeQuestion(-1)" disabled>
+                    <i class="bi bi-arrow-left me-2"></i>Previous
+                </button>
+                <button class="btn btn-primary fw-bold px-4 rounded-pill" id="nextBtn" onclick="changeQuestion(1)">
+                    Next<i class="bi bi-arrow-right ms-2"></i>
+                </button>
+                <button class="btn btn-success fw-bold px-4 rounded-pill d-none" id="submitBtn" onclick="submitQuiz()">
+                    <i class="bi bi-check-circle-fill me-2"></i>Submit Quiz
+                </button>
+            </div>
+        </div>
+
+        <div id="resultsUI" class="results-screen">
+            <h2 class="fw-bold mb-4" id="resultGreeting">Assessment Complete</h2>
+            <div class="score-circle" id="scoreCircle"></div>
+            <h4 class="text-white mb-3" id="scoreFraction">You scored X out of Y</h4>
+            <p class="lead text-muted mb-5 px-md-5" id="resultMessage" style="font-size: 1.1rem;"></p>
+            <div id="actionButtons"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // ⬇️ EDIT YOUR QUIZ QUESTIONS HERE ⬇️
+        // ============================================================================
+        // INSTRUCTIONS:
+        // 1. You can add as many questions as you want. The system handles the math.
+        // 2. The 'answer' number is the index of the correct option (0, 1, 2, or 3).
+        // 3. Remember to put a comma after every question bracket `},` except the last one.
+        
+        const quizData = [
+            // --- LECTURE 24: ADVANCED FORMS ---
+            { 
+                type: 'single', 
+                q: "What is the primary difference between an 'Uncontrolled' and 'Controlled' input component in React?", 
+                options: ["Uncontrolled components cannot be styled.", "In a Controlled component, React State is the 'Single Source of Truth' dictating what the input displays.", "Controlled components automatically send data to a database.", "Uncontrolled components require the Redux library."], 
+                answer: 1 
+            },
+            { 
+                type: 'single', 
+                q: "Which two attributes are REQUIRED on an `<input>` field to make it a fully Controlled Component?", 
+                options: ["id and name", "type and placeholder", "value and onChange", "class and style"], 
+                answer: 2 
+            },
+            { 
+                type: 'single', 
+                q: "What is the industry-standard architectural approach for managing a form with 10 different input fields?", 
+                options: ["Create 10 separate `useState` variables.", "Use `document.getElementById()` to read the inputs.", "Use a single State Object and dynamically update its keys based on the input's `name` attribute.", "Store the data in the browser's LocalStorage while typing."], 
+                answer: 2 
+            },
+            { 
+                type: 'single', 
+                q: "In the universal `handleChange` function, what does `[e.target.name]: e.target.value` do?", 
+                options: ["It deletes the input field from the DOM.", "It creates an array of all form values.", "It encrypts the password field.", "It dynamically updates the specific key in the state object that matches the input's name attribute."], 
+                answer: 3 
+            },
+            { 
+                type: 'single', 
+                q: "SCENARIO: Your state is `{ email: '' }`, but your input is `<input name='userEmail' />`. When the user types, what happens in your universal handleChange function?", 
+                options: ["It crashes the browser.", "It creates a brand new key called `userEmail` in the state object instead of updating `email`.", "React automatically fixes the typo and updates `email`.", "The input field refuses to let the user type."], 
+                answer: 1 
+            },
+            { 
+                type: 'single', 
+                q: "Why do we use `e.preventDefault()` inside a form's `onSubmit` handler?", 
+                options: ["To encrypt the data.", "To stop the browser from performing a hard refresh, which would wipe out our React state.", "To clear the form inputs automatically.", "To bypass backend validation."], 
+                answer: 1 
+            },
+            { 
+                type: 'single', 
+                q: "To provide professional UX and avoid screaming red error messages at the user while they are still typing, which event handler should you use to trigger validation?", 
+                options: ["onDoubleClick", "onBlur", "onChange", "onHover"], 
+                answer: 1 
+            },
+            { 
+                type: 'single', 
+                q: "What exact user action triggers the `onBlur` event?", 
+                options: ["Clicking the Submit button.", "Clicking OUT of an input field, signaling they are finished typing in that box.", "Hovering over an input field.", "Pressing the Enter key."], 
+                answer: 1 
+            },
+            { 
+                type: 'multiple', 
+                q: "As forms get incredibly large and complex (like a 5-page insurance quote), which industry-standard React libraries are commonly used to automate validation and state? (Select all that apply)", 
+                options: ["React Hook Form", "Tailwind CSS", "Formik", "React Router"], 
+                answer: [0, 2] 
+            },
+            { 
+                type: 'single', 
+                q: "When building a validation engine, how do you track which specific fields have errors?", 
+                options: ["By creating a secondary `useState` object strictly for storing error messages associated with field names.", "By changing the `value` of the input to 'ERROR'.", "By using `alert()` boxes.", "By deleting the bad data from the main state."], 
+                answer: 0 
+            },
+
+            // --- LECTURE 25: DYNAMIC CATEGORY ROUTING ---
+            { 
+                type: 'multiple', 
+                q: "Why is hardcoding routes like `/category/electronics` and `/category/jewelery` considered bad architecture in a growing e-commerce app? (Select all that apply)", 
+                options: ["It violates the DRY (Don't Repeat Yourself) principle.", "Adding a new category requires a developer to manually rewrite code and redeploy the site.", "It slows down the database.", "It prevents users from using mobile devices."], 
+                answer: [0, 1] 
+            },
+            { 
+                type: 'single', 
+                q: "How do you denote a dynamic URL parameter in a React Router `<Route>` path?", 
+                options: ["Using a dollar sign (e.g., `$categoryName`)", "Using a colon (e.g., `:categoryName`)", "Using curly braces (e.g., `{categoryName}`)", "Using a hashtag (e.g., `#categoryName`)"], 
+                answer: 1 
+            },
+            { 
+                type: 'single', 
+                q: "Which React Router hook allows you to extract the dynamic parameter from the URL to use inside your component?", 
+                options: ["useLocation", "useNavigate", "useParams", "useURL"], 
+                answer: 2 
+            },
+            { 
+                type: 'single', 
+                q: "SCENARIO: Inside your component, you write `const { id } = useParams()`. What MUST your Route path look like for this to work?", 
+                options: ["path='/product/:id'", "path='/product/:productId'", "path='/product/{id}'", "path='/product=*'"], 
+                answer: 0 
+            },
+            { 
+                type: 'single', 
+                q: "THE SILENT BUG: You use an empty dependency array `[]` while fetching data in a dynamic category route. A user clicks a link from 'Electronics' to 'Jewelery'. What happens?", 
+                options: ["The app crashes with a 404 error.", "The URL changes to 'Jewelery', but the screen still shows 'Electronics' because the component didn't remount and the fetch didn't re-run.", "The page hard-refreshes.", "The API blocks the request."], 
+                answer: 1 
+            },
+            { 
+                type: 'single', 
+                q: "How do you fix the Silent Bug mentioned above?", 
+                options: ["Use `window.location.reload()`.", "Add the dynamic URL parameter (e.g., `categoryName`) inside the `useEffect` dependency array so it re-runs when the URL changes.", "Remove the `useEffect` entirely.", "Force the user to click the 'Refresh' button."], 
+                answer: 1 
+            },
+            { 
+                type: 'single', 
+                q: "SCENARIO: A user manually types `/category/aliens` into the URL. The API returns an empty array `[]`. What is the best UX practice for handling this?", 
+                options: ["Let the page render an empty white screen.", "Throw a fatal error and crash the app.", "Create an infinite loading spinner.", "Conditionally render a friendly 'Category Not Found' message if `products.length === 0`."], 
+                answer: 3 
+            },
+            { 
+                type: 'single', 
+                q: "Which React component is best used in a Sidebar to automatically highlight the specific category link the user is currently viewing?", 
+                options: ["<a href>", "<Link>", "<NavLink>", "<Button>"], 
+                answer: 2 
+            },
+            { 
+                type: 'single', 
+                q: "What happens to URLs when a category contains spaces, such as 'men's clothing'?", 
+                options: ["The browser crashes.", "The spaces are technically URL Encoded (e.g., replacing spaces with `%20`).", "React automatically deletes the spaces.", "The API refuses to accept the string."], 
+                answer: 1 
+            },
+            { 
+                type: 'single', 
+                q: "What is a 'Breadcrumb' in UI/UX terminology?", 
+                options: ["A trail of crumbs left by the user.", "A top-level navigation text trail (e.g., Home > Categories > Electronics) that shows the user exactly where they are.", "A hidden developer tool.", "A technique for caching API data."], 
+                answer: 1 
+            }
+        ];
+
+        // ============================================================================
+        // ⬆️ STOP EDITING HERE ⬆️
+        // ============================================================================
+
+
+        // --- ENGINE LOGIC (DO NOT TOUCH) ---
+        let currentQuestionIndex = 0;
+        let userAnswers = new Array(quizData.length).fill(null); 
+
+        const questionText = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const tracker = document.getElementById('questionTracker');
+        const progressBar = document.getElementById('progressBar');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const navGrid = document.getElementById('questionNavigator');
+
+        function loadQuestion() {
+            const currentData = quizData[currentQuestionIndex];
+            questionText.innerText = `${currentQuestionIndex + 1}. ${currentData.q || currentData.question}`;
+            tracker.innerText = `Question ${currentQuestionIndex + 1} of ${quizData.length}`;
+            const progressPercentage = ((currentQuestionIndex + 1) / quizData.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+
+            optionsContainer.innerText = '';
+            currentData.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = option;
+                if (userAnswers[currentQuestionIndex] === index) { btn.classList.add('selected'); }
+                btn.onclick = () => selectOption(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            prevBtn.disabled = currentQuestionIndex === 0;
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtn.classList.add('d-none');
+                submitBtn.classList.remove('d-none');
+            } else {
+                nextBtn.classList.remove('d-none');
+                submitBtn.classList.add('d-none');
+            }
+            renderNavigator();
+        }
+
+        function selectOption(selectedIndex, buttonElement) {
+            userAnswers[currentQuestionIndex] = selectedIndex;
+            const allButtons = optionsContainer.querySelectorAll('.option-btn');
+            allButtons.forEach(btn => btn.classList.remove('selected'));
+            buttonElement.classList.add('selected');
+            renderNavigator(); 
+        }
+
+        function changeQuestion(direction) {
+            currentQuestionIndex += direction;
+            loadQuestion();
+        }
+
+        function renderNavigator() {
+            navGrid.innerHTML = '';
+            for (let i = 0; i < quizData.length; i++) {
+                const box = document.createElement('div');
+                box.className = 'nav-box';
+                box.innerText = i + 1;
+                if (i === currentQuestionIndex) box.classList.add('current');
+                if (userAnswers[i] !== null) box.classList.add('answered');
+                box.onclick = () => { currentQuestionIndex = i; loadQuestion(); };
+                navGrid.appendChild(box);
+            }
+        }
+
+        function submitQuiz() {
+            const skippedQuestions = userAnswers.filter(a => a === null).length;
+            if (skippedQuestions > 0) {
+                const confirmSubmit = confirm(`Wait! You have ${skippedQuestions} unattempted questions. Are you sure you want to submit your quiz?`);
+                if (!confirmSubmit) return; 
+            }
+
+            let score = 0;
+            for (let i = 0; i < quizData.length; i++) {
+                const correctAnswerIndex = quizData[i].answer !== undefined ? quizData[i].answer : quizData[i].correct;
+                if (userAnswers[i] === correctAnswerIndex) score++;
+            }
+            const percentage = Math.round((score / quizData.length) * 100);
+
+            document.getElementById('quizUI').style.display = 'none';
+            document.getElementById('resultsUI').style.display = 'block';
+
+            const scoreCircle = document.getElementById('scoreCircle');
+            const resultMessage = document.getElementById('resultMessage');
+            const actionButtons = document.getElementById('actionButtons');
+            
+            document.getElementById('scoreFraction').innerText = `You scored ${score} out of ${quizData.length}`;
+
+            if (percentage >= 70) {
+                scoreCircle.className = "score-circle score-pass shadow-lg";
+                scoreCircle.innerHTML = `<i class="bi bi-check-circle-fill"></i><span>${percentage}%</span>`;
+                resultMessage.innerHTML = "<strong class='text-white'>Outstanding work!</strong> You have successfully demonstrated your understanding of this module. You are ready to advance.";
+                actionButtons.innerHTML = `<button class="btn btn-success fw-bold px-5 py-3 rounded-pill shadow-lg" onclick="takeNextStep()">Take the Next Step <i class="bi bi-rocket-takeoff-fill ms-2"></i></button>`;
+            } else {
+                scoreCircle.className = "score-circle score-fail shadow-lg";
+                scoreCircle.innerHTML = `<i class="bi bi-x-circle-fill"></i><span>${percentage}%</span>`;
+                resultMessage.innerHTML = "<strong class='text-white'>Don't give up!</strong> You didn't quite hit the 70% passing mark required. Review your notes and try again when you are ready.";
+                actionButtons.innerHTML = `<button class="btn btn-danger fw-bold px-5 py-3 rounded-pill shadow-lg" onclick="retryQuiz()"><i class="bi bi-arrow-clockwise me-2"></i> Retry Quiz</button>`;
+            }
+        }
+
+        function retryQuiz() {
+            currentQuestionIndex = 0;
+            userAnswers = new Array(quizData.length).fill(null);
+            document.getElementById('resultsUI').style.display = 'none';
+            document.getElementById('quizUI').style.display = 'block';
+            loadQuestion();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function takeNextStep() {
+            if (window.self !== window.top) parent.document.querySelector('.btn-close').click();
+            else window.location.href = "https://pk.nexus-academy.site/course-room"; 
+        }
+
+        function closeQuiz() {
+            if (window.self !== window.top) parent.document.querySelector('.btn-close').click();
+            else window.location.href = "https://pk.nexus-academy.site/course-room"; 
+        }
+
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>

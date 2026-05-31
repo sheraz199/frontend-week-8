@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecture 25: Dynamic Category Routing | Nexus Academy</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* LMS DARK THEME */
+        :root {
+            --primary-bg: #0f172a; 
+            --card-bg: #1e293b; 
+            --accent-color: #0d6efd; 
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: var(--primary-bg); 
+            font-family: 'Inter', sans-serif;
+            padding: 20px;
+            color: var(--text-main);
+        }
+
+        .action-bar { 
+            max-width: 800px; 
+            margin: 0 auto 20px auto; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        
+        .document-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: var(--card-bg);
+            padding: 50px 60px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        /* --- TYPOGRAPHY --- */
+        .doc-header { border-bottom: 2px solid var(--border-color); padding-bottom: 20px; margin-bottom: 30px; }
+        
+        .course-name {
+            display: inline-block;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #60a5fa; 
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        
+        .doc-header h1 { font-weight: 800; color: var(--text-main); margin-bottom: 8px; font-size: 2.2rem; line-height: 1.2; }
+        .module-name { color: var(--text-muted); margin: 0; font-weight: 500; font-size: 1.1rem; }
+        h2 { font-weight: 700; color: var(--text-main); margin-top: 35px; margin-bottom: 15px; font-size: 1.5rem; }
+        p, ul, ol { line-height: 1.7; font-size: 1.05rem; margin-bottom: 20px; color: #cbd5e1; }
+        
+        .highlight-box { 
+            background-color: rgba(13, 110, 253, 0.15); 
+            border-left: 4px solid var(--accent-color); 
+            padding: 20px; 
+            border-radius: 0 8px 8px 0; 
+            margin: 30px 0; 
+            color: var(--text-main);
+        }
+
+        /* --- CODE WINDOWS --- */
+        .code-window {
+            background: #0f172a;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            overflow: hidden;
+            margin: 20px 0;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+        .code-header {
+            background: #1e293b;
+            padding: 10px 15px;
+            border-bottom: 1px solid #334155;
+            font-family: monospace;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .code-body {
+            margin: 0;
+            padding: 20px;
+            overflow-x: auto;
+            color: #e2e8f0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* --- PAGINATION --- */
+        .lesson-page { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .lesson-page.active-page { display: block; }
+        
+        .pagination-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .page-indicator { font-weight: 600; color: var(--text-muted); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ========================================== */
+        /* SMART PRINT & PDF MODE */
+        /* ========================================== */
+        
+        .pdf-rendering .action-bar, 
+        .pdf-rendering .pagination-controls { display: none !important; }
+
+        .pdf-rendering {
+            background-color: #ffffff !important;
+            color: #1e293b !important;
+            border: none !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            max-width: 100% !important;
+            width: 100% !important;
+        }
+        
+        .pdf-rendering h1, .pdf-rendering h2, .pdf-rendering .pdf-brand-header h2 { color: #0f172a !important; }
+        .pdf-rendering p, .pdf-rendering ul, .pdf-rendering ol, .pdf-rendering .module-name { color: #334155 !important; }
+        .pdf-rendering .course-name { color: #0d6efd !important; }
+        .pdf-rendering .doc-header { border-bottom-color: #e2e8f0 !important; }
+        .pdf-rendering .highlight-box { background-color: #f0f9ff !important; color: #1e293b !important; }
+        
+        /* Dark Code Blocks in PDF */
+        .pdf-rendering .code-window { background-color: #0f172a !important; border-color: #334155 !important; box-shadow: none; page-break-inside: avoid; }
+        .pdf-rendering .code-header { background-color: #1e293b !important; color: #94a3b8 !important; border-bottom-color: #334155 !important; }
+        .pdf-rendering .code-body { color: #f8fafc !important; }
+
+        .pdf-rendering .lesson-page { opacity: 1 !important; margin-bottom: 30px; }
+        .pdf-rendering .lesson-page:last-of-type { page-break-after: auto; }
+
+        .pdf-rendering h2, .pdf-rendering p, .pdf-rendering li, .pdf-rendering .highlight-box { page-break-inside: avoid; } 
+
+        /* ========================================== */
+        /* HIGHLY RESPONSIVE MOBILE ADJUSTMENTS */
+        /* ========================================== */
+        @media (max-width: 768px){
+            body { padding: 10px; }
+            .document-container { padding: 30px 15px; border-radius: 8px; }
+            h2 { margin-top: 25px; margin-bottom: 12px; font-size: 1.35rem; }
+            p, ul, ol { font-size: 1rem; line-height: 1.6; margin-bottom: 15px; }
+            .hero-box { padding: 2rem 1.2rem !important; }
+            .hero-box h1 { font-size: 1.8rem !important; }
+            .hero-box h3 { font-size: 1.15rem !important; }
+            .hero-box p.lead { font-size: 0.95rem !important; margin-bottom: 1.2rem !important; }
+            .highlight-box { padding: 15px; margin: 20px 0; font-size: 0.95rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="action-bar" id="actionBar">
+        <span class="badge text-bg-primary px-3 py-2 rounded-pill shadow-sm">Nexus Academy Official Material</span>
+        <button class="btn btn-outline-light fw-bold shadow-sm" id="pdfBtn" onclick="downloadPDF()">
+            <i class="bi bi-file-earmark-pdf-fill me-2 text-danger"></i>Download PDF
+        </button>
+    </div>
+
+    <div class="document-container" id="printableArea">
+        
+        <div class="doc-header">
+            <span class="course-name">Routing & Forms</span>
+            <h1 id="lessonTitle">Dynamic Category Routing</h1>
+            <p class="module-name">Lecture 25: Integrating dynamic routing for product category pages.</p>
+        </div>
+
+        <div class="lesson-page active-page" id="page-1">
+            <div class="container-fluid py-4 d-flex flex-column justify-content-center align-items-center text-light">
+            
+            <div class="hero-box text-center p-4 p-md-5 rounded shadow-lg border" style="max-width: 650px; background-color: var(--primary-bg); border-color: var(--border-color) !important;">
+                
+            <span class="badge bg-primary mb-3 px-3 py-2 text-uppercase letter-spacing-1">Week 8</span>
+            
+            <h1 class="display-6 fw-bold text-white mb-3">Welcome to Lecture 25</h1>
+            <h3 class="fw-light text-info mb-3 fs-5">Dynamic Storefront Routes</h3>
+            
+            <p class="lead mb-4 text-light opacity-75 fs-6">
+                In a real e-commerce store, writing a separate page for every single product category is impossible. Today, we will combine React Router and API fetching to create a single, dynamic "Category Page" that adapts based on the URL the user visits.
+            </p>
+    
+            <button onclick="changePage(1)" class="btn btn-primary btn-lg w-100 px-4 py-2 fw-bold rounded-pill shadow-sm transition-all">
+            Start Lesson <i class="bi bi-funnel-fill ms-2"></i>
+            </button>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="lesson-page" id="page-2">
+            <h2>1. The Scaling Problem</h2>
+            <p>
+            Imagine building an online store that sells Electronics, Jewelery, Men's Clothing, and Women's Clothing. 
+            </p>
+            <p>
+            If we hardcode our routes, our `App.jsx` looks like this:
+            </p>
+            
+            <div class="code-window mt-3 mb-4">
+                <div class="code-header">
+                    <i class="bi bi-x-circle-fill text-danger me-2"></i> BAD: Hardcoded Architecture
+                </div>
+                <pre class="code-body"><code>&lt;Routes&gt;
+  &lt;Route path="/category/electronics" element={&lt;ElectronicsPage /&gt;} /&gt;
+  &lt;Route path="/category/jewelery" element={&lt;JeweleryPage /&gt;} /&gt;
+  &lt;Route path="/category/mens" element={&lt;MensPage /&gt;} /&gt;
+&lt;/Routes&gt;</code></pre>
+            </div>
+            
+            <p>
+            What happens when the business owner adds a new category called "Sports"? You have to manually edit the code and deploy a new version of the website. This violates the <strong>DRY (Don't Repeat Yourself)</strong> principle.
+            </p>
+        </div>
+
+        <div class="lesson-page" id="page-3">
+           <h2>2. The Solution: URL Parameters</h2>
+           <p>
+            Instead of hardcoding every category, we use a <strong>URL Parameter</strong>. In React Router, if you prefix a path segment with a colon (<code>:</code>), it acts as a dynamic variable.
+           </p>
+
+            <div class="code-window mt-3">
+                <div class="code-header">
+                    <i class="bi bi-filetype-jsx"></i> App.jsx (The Right Way)
+                </div>
+                <pre class="code-body"><code>import { Routes, Route } from 'react-router-dom';
+import CategoryPage from './pages/CategoryPage';
+
+export default function App() {
+  return (
+    &lt;Routes&gt;
+      {/* This ONE route handles:
+        /category/electronics
+        /category/jewelery
+        /category/literally-anything-else 
+      */}
+      &lt;Route path="/category/:categoryName" element={&lt;CategoryPage /&gt;} /&gt;
+    &lt;/Routes&gt;
+  );
+}</code></pre>
+            </div>
+        </div>
+
+        <div class="lesson-page" id="page-4">
+           <h2>3. Reading the URL (useParams)</h2>
+           <p>
+            Now that our route is dynamic, our <code>&lt;CategoryPage /&gt;</code> component needs to know *which* category the user actually clicked. 
+           </p>
+           <p>
+            We extract this information using the <code>useParams</code> hook provided by React Router. The variable name we destructure <strong>must exactly match</strong> the name we used in the Route path (<code>:categoryName</code>).
+           </p>
+
+            <div class="code-window mt-3">
+                <div class="code-header">
+                    <i class="bi bi-filetype-jsx"></i> CategoryPage.jsx
+                </div>
+                <pre class="code-body"><code>import { useParams } from 'react-router-dom';
+
+export default function CategoryPage() {
+  // Extract the dynamic piece of the URL
+  const { categoryName } = useParams();
+
+  return (
+    &lt;div&gt;
+      &lt;h1&gt;Now viewing: {categoryName}&lt;/h1&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+            </div>
+        </div>
+            
+        <div class="lesson-page" id="page-5">
+            <h2>4. Fetching Dynamic Data</h2>
+            <p>
+            We already know the 3-State Fetching pattern (Data, Loading, Error). Now, we inject our dynamic <code>categoryName</code> directly into the API URL using a Template Literal.
+            </p>
+
+            <div class="code-window mt-3 mb-4">
+                <div class="code-header">
+                    <i class="bi bi-filetype-jsx"></i> CategoryPage.jsx (State & Fetch)
+                </div>
+                <pre class="code-body"><code>import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import ProductCard from '../components/ProductCard';
+
+export default function CategoryPage() {
+  const { categoryName } = useParams();
+  
+  const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() =&gt; {
+    setIsLoading(true); // Reset loading when fetching starts
+    
+    // Inject the dynamic categoryName into the endpoint
+    fetch(`https://fakestoreapi.com/products/category/${categoryName}`)
+      .then(res =&gt; res.json())
+      .then(data =&gt; {
+        setProducts(data);
+        setIsLoading(false);
+      })
+      .catch(err =&gt; {
+        setError(err.message);
+        setIsLoading(false);
+      });
+  }, []); // &lt;-- Wait... is this correct?
+
+  // ... render logic ...
+}</code></pre>
+            </div>
+        </div>
+
+        <div class="lesson-page" id="page-6">
+            <h2>5. The Silent React Bug</h2>
+            <p>
+            Look closely at the code on the previous page. We used an empty dependency array <code>[]</code> in our <code>useEffect</code>. <strong>This is a massive bug.</strong>
+            </p>
+            <p>
+            If a user is on <code>/category/electronics</code> and clicks a sidebar link to <code>/category/jewelery</code>, React Router updates the URL. <em>However</em>, the <code>&lt;CategoryPage /&gt;</code> component is already on the screen! It does not unmount and remount.
+            </p>
+            <p>
+            Because the array is empty, the <code>useEffect</code> will <strong>not run again</strong>. The URL will say "Jewelery", but the screen will still show "Electronics"!
+            </p>
+        </div>
+
+        <div class="lesson-page" id="page-7">
+            <h2>6. The Correct Dependency Array</h2>
+            <p>
+            To fix this, we must tell React: <em>"Whenever the URL category changes, re-run this fetch request to get the new data."</em>
+            </p>
+            <p>
+            We do this by putting <code>categoryName</code> into the dependency array.
+            </p>
+
+            <div class="highlight-box border-success" style="background-color: rgba(16, 185, 129, 0.1); border-left-color: #10b981;">
+                <div class="code-header bg-transparent border-0 text-success fw-bold p-0 mb-2">
+                    <i class="bi bi-check-circle-fill me-2"></i> The Industry Standard Fix
+                </div>
+                <pre class="m-0" style="color: var(--text-main); font-family: monospace;"><code>useEffect(() =&gt; {
+  // ... fetch logic ...
+  
+}, [categoryName]); // &lt;-- ALWAYS track the URL parameter!</code></pre>
+            </div>
+            
+            <p class="text-muted small"><strong>Rule of Thumb:</strong> If a variable is used <em>inside</em> the <code>useEffect</code>, it almost always needs to be included in the dependency array at the end.</p>
+        </div>
+
+        <div class="lesson-page" id="page-8">
+            <h2>7. The Render Phase</h2>
+            <p>
+            Now we complete our component by rendering the 3-states (Loading, Error, and Success) just like we did in our previous labs.
+            </p>
+
+            <div class="code-window mt-3 mb-4">
+                <div class="code-header">
+                    <i class="bi bi-filetype-jsx"></i> CategoryPage.jsx (The Return)
+                </div>
+                <pre class="code-body"><code>  // 1. Loading State
+  if (isLoading) return &lt;h2&gt;Loading {categoryName}...&lt;/h2&gt;;
+  
+  // 2. Error State
+  if (error) return &lt;h2&gt;Error: {error}&lt;/h2&gt;;
+  
+  // 3. Success State
+  return (
+    &lt;div&gt;
+      &lt;h1 className="text-capitalize"&gt;{categoryName}&lt;/h1&gt;
+      &lt;div className="row"&gt;
+        {products.map(product =&gt; (
+          &lt;div className="col-4" key={product.id}&gt;
+            &lt;ProductCard product={product} /&gt;
+          &lt;/div&gt;
+        ))}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );</code></pre>
+            </div>
+        </div>
+
+        <div class="lesson-page" id="page-9">
+            <h2>8. Wiring the Navigation Menu</h2>
+            <p>
+            To allow users to access these dynamic routes, we use the <code>&lt;NavLink&gt;</code> component in our Navbar or Sidebar. Because it's a dynamic route, we just hardcode the specific URLs we want users to be able to click.
+            </p>
+
+            <div class="code-window mt-3 mb-4">
+                <div class="code-header">
+                    <i class="bi bi-filetype-jsx"></i> CategoryNav.jsx
+                </div>
+                <pre class="code-body"><code>import { NavLink } from 'react-router-dom';
+
+export default function CategoryNav() {
+  return (
+    &lt;nav className="d-flex gap-3"&gt;
+      &lt;NavLink to="/category/electronics" className="btn btn-outline-primary"&gt;
+        Electronics
+      &lt;/NavLink&gt;
+      
+      &lt;NavLink to="/category/jewelery" className="btn btn-outline-primary"&gt;
+        Jewelery
+      &lt;/NavLink&gt;
+      
+      &lt;NavLink to="/category/men's clothing" className="btn btn-outline-primary"&gt;
+        Men's
+      &lt;/NavLink&gt;
+    &lt;/nav&gt;
+  );
+}</code></pre>
+            </div>
+        </div>
+
+        <div class="lesson-page" id="page-10">
+            <h2>9. UX: Handling "No Results"</h2>
+            <p>
+            Because the route is dynamic (<code>/category/:categoryName</code>), a user could manually type <code>/category/aliens</code> into their browser.
+            </p>
+            <p>
+            The API will respond successfully, but it will return an empty array <code>[]</code> because there are no products in the "aliens" category. We must handle this gracefully in the UI.
+            </p>
+
+            <div class="code-window mt-3 mb-4">
+                <div class="code-header">
+                    <i class="bi bi-filetype-jsx"></i> Handling Empty Arrays
+                </div>
+                <pre class="code-body"><code>  // Before rendering the product grid, check if the array is empty
+  
+  if (products.length === 0) {
+    return (
+      &lt;div className="alert alert-warning text-center"&gt;
+        &lt;h3&gt;Category Not Found&lt;/h3&gt;
+        &lt;p&gt;We couldn't find any products in the "{categoryName}" category.&lt;/p&gt;
+      &lt;/div&gt;
+    );
+  }</code></pre>
+            </div>
+        </div>
+
+        <div class="lesson-page" id="page-11">
+            <h2>10. Industry Best Practices</h2>
+            
+            <ol class="mt-4 mb-4" style="line-height: 1.8;">
+                <li><strong>URL Encoding:</strong> Categories with spaces (like "men's clothing") are technically converted to <code>men's%20clothing</code> in URLs. React Router and `fetch` usually handle this smoothly, but always test multi-word parameters.</li>
+                <li><strong>Breadcrumbs:</strong> On dynamic pages, UX designers require "Breadcrumb" navigation at the top of the page (e.g., `Home > Categories > Electronics`) so the user knows exactly where they are.</li>
+                <li><strong>Avoid Double Fetching:</strong> In advanced applications, you will use tools like React Query to cache category data. If a user clicks "Electronics", goes to "Jewelery", and clicks "Electronics" again, they shouldn't have to wait for the loading spinner twice.</li>
+            </ol>
+        </div>
+
+        <div class="lesson-page" id="page-12">
+            <div class="container-fluid py-4 d-flex flex-column justify-content-center align-items-center text-light">
+  
+            <div class="hero-box text-center p-4 p-md-5 rounded shadow-lg border" style="max-width: 600px; background-color: var(--primary-bg); border-color: var(--border-color) !important;">
+    
+            <div class="mb-4">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-diagram-3-fill text-success" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M6 3.5A1.5 1.5 0 0 1 7.5 2h1A1.5 1.5 0 0 1 10 3.5v1A1.5 1.5 0 0 1 8.5 6v1H14a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0V8h-5v.5a.5.5 0 0 1-1 0V8h-5v.5a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 2 7h5.5V6A1.5 1.5 0 0 1 6 4.5v-1zm-6 8A1.5 1.5 0 0 1 1.5 10h1A1.5 1.5 0 0 1 4 11.5v1A1.5 1.5 0 0 1 2.5 14h-1A1.5 1.5 0 0 1 0 12.5v-1zm6 0A1.5 1.5 0 0 1 7.5 10h1a1.5 1.5 0 0 1 1.5 1.5v1A1.5 1.5 0 0 1 8.5 14h-1A1.5 1.5 0 0 1 6 12.5v-1zm6 0a1.5 1.5 0 0 1 1.5-1.5h1a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-1z"/>
+                </svg>
+            </div>
+    
+            <h1 class="display-6 fw-bold text-white mb-3">Routing Mastered!</h1>
+    
+            <p class="lead mb-4 text-light opacity-75 fs-6">
+                You have successfully learned how to build scalable, dynamic routes. Your applications can now handle thousands of unique pages with just a single component and a smart URL parameter.
+            </p>
+    
+            <hr class="border-light opacity-25 mb-4">
+    
+                <a href="quiz.html" class="btn btn-success btn-lg w-100 px-4 py-2 fw-bold rounded-pill shadow-sm transition-all">
+                 Take Quiz<i class="bi bi-arrow-right-circle-fill ms-2"></i>
+                </a>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="pagination-controls" id="paginationControls">
+            <button class="btn btn-outline-primary text-white fw-bold px-4 rounded-pill border-primary" id="btnBack" onclick="changePage(-1)">
+                <i class="bi bi-arrow-left me-2"></i>Back
+            </button>
+            
+            <span class="page-indicator">Page <span id="currentPageNum">1</span> of <span id="totalPagesNum">12</span></span>
+            
+            <button class="btn btn-primary fw-bold px-4 rounded-pill" id="btnNext" onclick="changePage(1)">
+                Next<i class="bi bi-arrow-right ms-2"></i>
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        let currentPage = 1;
+        const totalPages = document.querySelectorAll('.lesson-page').length; 
+        
+        document.getElementById('totalPagesNum').innerText = totalPages;
+        updateButtons();
+
+        function changePage(direction) {
+            document.getElementById('page-' + currentPage).classList.remove('active-page');
+            currentPage += direction;
+            document.getElementById('page-' + currentPage).classList.add('active-page');
+            document.getElementById('currentPageNum').innerText = currentPage;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            updateButtons();
+        }
+
+        function updateButtons() {
+            const controls = document.getElementById('paginationControls');
+            
+            if (currentPage === 1 || currentPage === totalPages) {
+                controls.style.display = 'none';
+            } else {
+                controls.style.display = 'flex';
+            }
+
+            document.getElementById('btnBack').disabled = (currentPage === 1);
+            document.getElementById('btnNext').disabled = (currentPage === totalPages);
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('printableArea');
+            const button = document.getElementById('pdfBtn');
+            const controls = document.getElementById('paginationControls');
+            const originalText = button.innerHTML;
+
+            button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating...';
+            button.disabled = true;
+
+            element.classList.add('pdf-rendering');
+            
+            const allPages = document.querySelectorAll('.lesson-page');
+            
+            allPages.forEach((p, index) => {
+                if (index === 0 || index === allPages.length - 1) {
+                    p.style.display = 'none'; 
+                } else {
+                    p.style.display = 'block'; 
+                    
+                    if (index === allPages.length - 2) {
+                        p.style.pageBreakAfter = 'auto';
+                    } else {
+                        p.style.pageBreakAfter = 'always';
+                    }
+                }
+            });
+
+            if(controls) controls.style.display = 'none';
+
+            const title = document.getElementById('lessonTitle') ? document.getElementById('lessonTitle').innerText : 'Lesson';
+            const fileName = title.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.pdf';
+
+            const opt = {
+                margin:       [0.5, 0.8, 0.5, 0.8], 
+                filename:     fileName,
+                image:        { type: 'jpeg', quality: 1 },
+                pagebreak:    { mode: ['css', 'legacy'], avoid: ['h2', 'p', 'li', '.highlight-box', 'img', '.code-window'] },
+                html2canvas:  { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, backgroundColor: '#ffffff' },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.classList.remove('pdf-rendering');
+                
+                allPages.forEach(p => {
+                    p.style.display = '';
+                    p.style.pageBreakAfter = '';
+                }); 
+                
+                document.getElementById('page-' + currentPage).classList.add('active-page'); 
+                
+                if(controls) updateButtons(); 
+                
+                button.innerHTML = originalText;
+                button.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>
